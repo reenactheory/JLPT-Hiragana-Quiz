@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Level 5 — 일본어 단어 퀴즈</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F5F3EE;
+    --surface: #FFFFFF;
+    --border: #E2DDD6;
+    --text: #1A1714;
+    --text-muted: #8A8480;
+    --text-hint: #B8B4AE;
+    --accent: #2D6A4F;
+    --accent-light: #D8EFE3;
+    --accent-text: #1B4332;
+    --danger: #9B2335;
+    --danger-light: #FCEAED;
+    --danger-text: #6B0F1A;
+    --warning: #7C5800;
+    --warning-light: #FFF3CD;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* ── Header ── */
+  header {
+    width: 100%;
+    padding: 20px 24px 0;
+    max-width: 560px;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .logo {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .logo span {
+    color: var(--accent);
+  }
+
+  /* ── Main ── */
+  main {
+    width: 100%;
+    max-width: 560px;
+    padding: 24px 16px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* ── Stats bar ── */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .stat-label {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-hint);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .stat-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1;
+  }
+  .stat-val.green { color: var(--accent); }
+  .stat-val.red { color: var(--danger); }
+
+  /* ── Range tabs ── */
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+    gap: 2px;
+  }
+  .tab {
+    flex: 1;
+    padding: 7px 8px;
+    font-size: 12px;
+    font-weight: 500;
+    font-family: 'Noto Sans KR', sans-serif;
+    color: var(--text-muted);
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .tab:hover { color: var(--text); background: var(--bg); }
+  .tab.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* ── Question card ── */
+  .q-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 36px 24px 40px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s;
+  }
+  .q-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent);
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .q-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-hint);
+    letter-spacing: 0.1em;
+    margin-bottom: 16px;
+  }
+  .q-kana {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 52px;
+    font-weight: 400;
+    color: var(--text);
+    line-height: 1.1;
+    margin-bottom: 10px;
+    letter-spacing: 0.04em;
+  }
+  .q-kanji {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 14px;
+    color: var(--text-hint);
+    min-height: 20px;
+  }
+
+  /* ── Choices ── */
+  .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .choice {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    font-size: 15px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 400;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.12s;
+    text-align: center;
+    line-height: 1.4;
+  }
+  .choice:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--accent-light);
+    color: var(--accent-text);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(45,106,79,0.12);
+  }
+  .choice:disabled { cursor: default; }
+  .choice.correct {
+    background: var(--accent-light);
+    border-color: var(--accent);
+    color: var(--accent-text);
+    font-weight: 500;
+  }
+  .choice.wrong {
+    background: var(--danger-light);
+    border-color: var(--danger);
+    color: var(--danger-text);
+  }
+
+  /* ── Feedback ── */
+  .feedback {
+    min-height: 28px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .feedback .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .feedback.ok { color: var(--accent-text); }
+  .feedback.ok .dot { background: var(--accent); }
+  .feedback.ng { color: var(--danger-text); }
+  .feedback.ng .dot { background: var(--danger); }
+
+  /* ── Bottom ── */
+  .bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .progress-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .progress-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .progress-bar {
+    width: 120px;
+    height: 3px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+    transition: width 0.3s ease;
+  }
+  .next-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 11px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: 'Noto Sans KR', sans-serif;
+    cursor: pointer;
+    transition: all 0.12s;
+    letter-spacing: 0.02em;
+  }
+  .next-btn:hover:not(:disabled) {
+    background: var(--accent-text);
+    transform: translateY(-1px);
+  }
+  .next-btn:disabled {
+    background: var(--border);
+    color: var(--text-hint);
+    cursor: default;
+    transform: none;
+  }
+
+  /* ── Result ── */
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 40px 32px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    display: none;
+  }
+  .result-card.show { display: block; }
+  .result-score {
+    font-family: 'DM Mono', monospace;
+    font-size: 64px;
+    font-weight: 500;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .result-label {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .result-sub {
+    font-size: 13px;
+    color: var(--text-hint);
+    margin-bottom: 28px;
+  }
+  .result-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+  }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 20px;
+    font-size: 13px;
+    font-family: 'Noto Sans KR', sans-serif;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .btn-outline:hover { border-color: var(--text-muted); color: var(--text); }
+  .btn-primary {
+    background: var(--accent);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 10px 24px;
+    font-size: 13px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 500;
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .btn-primary:hover { background: var(--accent-text); }
+
+  /* ── Wrong list (오답 노트) ── */
+  .wrong-note {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: none;
+  }
+  .wrong-note.show { display: block; }
+  .wrong-note-title {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .wrong-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .wrong-chip {
+    background: var(--danger-light);
+    border: 1px solid #f5c6cb;
+    border-radius: 99px;
+    padding: 4px 10px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px;
+    color: var(--danger-text);
+  }
+
+  /* ── Options row ── */
+  .options-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .toggle-label {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .toggle {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-track {
+    position: absolute;
+    inset: 0;
+    background: var(--border);
+    border-radius: 99px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle-track::after {
+    content: '';
+    position: absolute;
+    width: 14px; height: 14px;
+    left: 3px; top: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+  .toggle input:checked + .toggle-track { background: var(--accent); }
+  .toggle input:checked + .toggle-track::after { transform: translateX(16px); }
+
+  .q-kanji.hidden { visibility: hidden; }
+
+  /* ── Animations ── */
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .q-card, .choices, .feedback, .bottom {
+    animation: fadeSlide 0.2s ease both;
+  }
+  .choices { animation-delay: 0.05s; }
+  .feedback { animation-delay: 0.1s; }
+  .bottom { animation-delay: 0.12s; }
+
+  /* ── Responsive ── */
+  @media (max-width: 400px) {
+    .q-kana { font-size: 40px; }
+    .choices { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo">Level<span>5</span> · 일본어 단어 퀴즈</span>
+</header>
+
+<main>
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat"><div class="stat-label">문제</div><div class="stat-val" id="s-total">0</div></div>
+    <div class="stat"><div class="stat-label">정답</div><div class="stat-val green" id="s-correct">0</div></div>
+    <div class="stat"><div class="stat-label">오답</div><div class="stat-val red" id="s-wrong">0</div></div>
+    <div class="stat"><div class="stat-label">정답률</div><div class="stat-val" id="s-rate">—</div></div>
+  </div>
+
+  <!-- Range tabs -->
+  <div class="tabs">
+    <button class="tab active" id="tab-all" onclick="setRange('all')">전체 300개</button>
+    <button class="tab" id="tab-50" onclick="setRange('50')">랜덤 50개</button>
+    <button class="tab" id="tab-wrong" onclick="setRange('wrong')">오답만 복습</button>
+  </div>
+
+  <!-- Options -->
+  <div class="options-row">
+    <span class="toggle-label">한자 힌트 숨기기</span>
+    <label class="toggle">
+      <input type="checkbox" id="hide-kanji" onchange="toggleKanji()">
+      <span class="toggle-track"></span>
+    </label>
+  </div>
+
+  <!-- Quiz area -->
+  <div id="quiz-area">
+    <div class="q-card">
+      <div class="q-num" id="q-num">— / —</div>
+      <div class="q-kana" id="q-kana">読み込み中...</div>
+      <div class="q-kanji" id="q-kanji"></div>
+    </div>
+
+    <div class="choices" id="choices"></div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="bottom">
+      <div class="progress-wrap">
+        <span class="progress-text" id="prog-text">0 / 0</span>
+        <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+      </div>
+      <button class="next-btn" id="next-btn" onclick="nextQ()" disabled>다음 →</button>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="result-card" id="result-card">
+    <div class="result-score" id="r-score">0%</div>
+    <div class="result-label" id="r-label">퀴즈 완료!</div>
+    <div class="result-sub" id="r-sub"></div>
+    <div class="result-actions">
+      <button class="btn-outline" onclick="setRange('wrong')">오답만 복습</button>
+      <button class="btn-primary" onclick="restart()">다시 풀기</button>
+    </div>
+  </div>
+
+  <!-- Wrong note -->
+  <div class="wrong-note" id="wrong-note">
+    <div class="wrong-note-title">오답 단어</div>
+    <div class="wrong-list" id="wrong-list"></div>
+  </div>
+</main>
+
+<script>
+const ALL = [
+{"id":"1","kanji":"電話","hiragana":"でんわ","korean":"전화"},
+{"id":"2","kanji":"夏","hiragana":"なつ","korean":"여름"},
+{"id":"3","kanji":"外国","hiragana":"がいこく","korean":"외국"},
+{"id":"4","kanji":"千","hiragana":"せん","korean":"천(1000)"},
+{"id":"5","kanji":"右","hiragana":"みぎ","korean":"오른(쪽)"},
+{"id":"6","kanji":"広い","hiragana":"ひろい","korean":"넓다"},
+{"id":"7","kanji":"去年","hiragana":"きょねん","korean":"작년"},
+{"id":"8","kanji":"財布","hiragana":"さいふ","korean":"지갑"},
+{"id":"9","kanji":"時計","hiragana":"とけい","korean":"시계"},
+{"id":"10","kanji":"午後","hiragana":"ごご","korean":"오후"},
+{"id":"11","kanji":"食べ物","hiragana":"たべもの","korean":"음식"},
+{"id":"12","kanji":"辞書","hiragana":"じしょ","korean":"사전"},
+{"id":"13","kanji":"大人","hiragana":"おとな","korean":"어른"},
+{"id":"14","kanji":"川,河","hiragana":"かわ","korean":"강"},
+{"id":"15","kanji":"年","hiragana":"とし","korean":"나이"},
+{"id":"16","kanji":"明るい","hiragana":"あかるい","korean":"밝다"},
+{"id":"17","kanji":"出口","hiragana":"でぐち","korean":"출구"},
+{"id":"18","kanji":"宿題","hiragana":"しゅくだい","korean":"숙제"},
+{"id":"19","kanji":"学校","hiragana":"がっこう","korean":"학교"},
+{"id":"20","kanji":"エレベーター","hiragana":"エレベーター","korean":"엘리베이터"},
+{"id":"21","kanji":"銀行","hiragana":"ぎんこう","korean":"은행"},
+{"id":"22","kanji":"降りる","hiragana":"おりる","korean":"내리다"},
+{"id":"23","kanji":"仕事","hiragana":"しごと","korean":"일,직업"},
+{"id":"24","kanji":"番号","hiragana":"ばんごう","korean":"번호"},
+{"id":"25","kanji":"洗う","hiragana":"あらう","korean":"씻다,닦다"},
+{"id":"26","kanji":"今週","hiragana":"こんしゅう","korean":"이번주"},
+{"id":"27","kanji":"手紙","hiragana":"てがみ","korean":"편지"},
+{"id":"28","kanji":"病院","hiragana":"びょういん","korean":"병원"},
+{"id":"29","kanji":"一人","hiragana":"ひとり","korean":"1명"},
+{"id":"30","kanji":"パソコン","hiragana":"パソコン","korean":"컴퓨터"},
+{"id":"31","kanji":"手","hiragana":"て","korean":"손"},
+{"id":"32","kanji":"塩","hiragana":"しお","korean":"소금"},
+{"id":"33","kanji":"ミルク","hiragana":"ミルク","korean":"우유"},
+{"id":"34","kanji":"音楽","hiragana":"おんがく","korean":"음악"},
+{"id":"35","kanji":"話す","hiragana":"はなす","korean":"이야기하다"},
+{"id":"36","kanji":"悪い","hiragana":"わるい","korean":"나쁘다"},
+{"id":"37","kanji":"降る","hiragana":"ふる","korean":"내리다(비, 눈)"},
+{"id":"38","kanji":"押す","hiragana":"おす","korean":"밀다"},
+{"id":"39","kanji":"ポケット","hiragana":"ポケット","korean":"주머니, 포켓"},
+{"id":"40","kanji":"一つ","hiragana":"ひとつ","korean":"1개"},
+{"id":"41","kanji":"電気","hiragana":"でんき","korean":"전기"},
+{"id":"42","kanji":"交番","hiragana":"こうばん","korean":"파출소"},
+{"id":"43","kanji":"兄","hiragana":"あに","korean":"형"},
+{"id":"44","kanji":"答える","hiragana":"こたえる","korean":"대답하다"},
+{"id":"45","kanji":"低い","hiragana":"ひくい","korean":"(높이가)낮다"},
+{"id":"46","kanji":"寝る","hiragana":"ねる","korean":"자다"},
+{"id":"47","kanji":"一番","hiragana":"いちばん","korean":"가장, 최상"},
+{"id":"48","kanji":"物","hiragana":"もの","korean":"물건"},
+{"id":"49","kanji":"午前","hiragana":"ごぜん","korean":"오전"},
+{"id":"50","kanji":"住む","hiragana":"すむ","korean":"살다"},
+{"id":"51","kanji":"遊ぶ","hiragana":"あそぶ","korean":"놀다"},
+{"id":"52","kanji":"黒い","hiragana":"くろい","korean":"까맣다"},
+{"id":"53","kanji":"速い","hiragana":"はやい","korean":"빠르다"},
+{"id":"54","kanji":"ノート","hiragana":"ノート","korean":"노트"},
+{"id":"55","kanji":"来る","hiragana":"くる","korean":"오다"},
+{"id":"56","kanji":"話","hiragana":"はなし","korean":"말(이야기)"},
+{"id":"57","kanji":"東西南北","hiragana":"とうざいなんぼく","korean":"동서남북"},
+{"id":"58","kanji":"春","hiragana":"はる","korean":"봄"},
+{"id":"59","kanji":"友達","hiragana":"ともだち","korean":"친구"},
+{"id":"60","kanji":"入る","hiragana":"はいる","korean":"들어가다"},
+{"id":"61","kanji":"コーヒー","hiragana":"コーヒー","korean":"커피"},
+{"id":"62","kanji":"新聞","hiragana":"しんぶん","korean":"신문"},
+{"id":"63","kanji":"時間","hiragana":"じかん","korean":"시간"},
+{"id":"64","kanji":"デパート","hiragana":"デパート","korean":"백화점"},
+{"id":"65","kanji":"入り口","hiragana":"いりぐち","korean":"입구"},
+{"id":"66","kanji":"休み","hiragana":"やすみ","korean":"방학, 쉬는날"},
+{"id":"67","kanji":"万","hiragana":"まん","korean":"만(10000)"},
+{"id":"68","kanji":"本","hiragana":"ほん","korean":"책"},
+{"id":"69","kanji":"静かな","hiragana":"しずかな","korean":"조용한"},
+{"id":"70","kanji":"ボタン","hiragana":"ボタン","korean":"버튼"},
+{"id":"71","kanji":"今月","hiragana":"こんげつ","korean":"이번달"},
+{"id":"72","kanji":"北","hiragana":"きた","korean":"북"},
+{"id":"73","kanji":"暑い","hiragana":"あつい","korean":"덥다"},
+{"id":"74","kanji":"お茶","hiragana":"おちゃ","korean":"차"},
+{"id":"75","kanji":"高い","hiragana":"たかい","korean":"높다"},
+{"id":"76","kanji":"母","hiragana":"はは","korean":"엄마"},
+{"id":"77","kanji":"動物","hiragana":"どうぶつ","korean":"동물"},
+{"id":"78","kanji":"寒い","hiragana":"さむい","korean":"춥다"},
+{"id":"79","kanji":"山","hiragana":"やま","korean":"산"},
+{"id":"80","kanji":"遅い","hiragana":"おそい","korean":"늦다"},
+{"id":"81","kanji":"かばん","hiragana":"かばん","korean":"가방"},
+{"id":"82","kanji":"西","hiragana":"にし","korean":"서"},
+{"id":"83","kanji":"食べる","hiragana":"たべる","korean":"먹다"},
+{"id":"84","kanji":"教室","hiragana":"きょうしつ","korean":"교실"},
+{"id":"85","kanji":"先生","hiragana":"せんせい","korean":"선생님"},
+{"id":"86","kanji":"傘","hiragana":"かさ","korean":"우산"},
+{"id":"87","kanji":"机","hiragana":"つくえ","korean":"책상"},
+{"id":"88","kanji":"大きい","hiragana":"おおきい","korean":"크다"},
+{"id":"89","kanji":"危ない","hiragana":"あぶない","korean":"위험하다"},
+{"id":"90","kanji":"中学校","hiragana":"ちゅうがっこう","korean":"중학교"},
+{"id":"91","kanji":"生まれる","hiragana":"うまれる","korean":"태어나다"},
+{"id":"92","kanji":"赤い","hiragana":"あかい","korean":"빨갛다"},
+{"id":"93","kanji":"靴","hiragana":"くつ","korean":"신발"},
+{"id":"94","kanji":"今年","hiragana":"ことし","korean":"올해"},
+{"id":"95","kanji":"紙","hiragana":"かみ","korean":"종이"},
+{"id":"96","kanji":"言う","hiragana":"いう","korean":"말하다"},
+{"id":"97","kanji":"水","hiragana":"みず","korean":"물"},
+{"id":"98","kanji":"新しい","hiragana":"あたらしい","korean":"새롭다"},
+{"id":"99","kanji":"多い","hiragana":"おおい","korean":"많다"},
+{"id":"100","kanji":"海","hiragana":"うみ","korean":"바다"},
+{"id":"101","kanji":"秋","hiragana":"あき","korean":"가을"},
+{"id":"102","kanji":"お腹","hiragana":"おなか","korean":"배"},
+{"id":"103","kanji":"返す","hiragana":"かえす","korean":"돌려주다"},
+{"id":"104","kanji":"魚","hiragana":"さかな","korean":"물고기"},
+{"id":"105","kanji":"丈夫な","hiragana":"じょうぶな","korean":"튼튼한"},
+{"id":"106","kanji":"泳ぐ","hiragana":"およぐ","korean":"수영하다"},
+{"id":"107","kanji":"会う","hiragana":"あう","korean":"만나다"},
+{"id":"108","kanji":"ドア","hiragana":"ドア","korean":"문"},
+{"id":"109","kanji":"読む","hiragana":"よむ","korean":"읽다"},
+{"id":"110","kanji":"馬","hiragana":"うま","korean":"말"},
+{"id":"111","kanji":"絵","hiragana":"え","korean":"그림"},
+{"id":"112","kanji":"ご飯","hiragana":"ごはん","korean":"밥"},
+{"id":"113","kanji":"待つ","hiragana":"まつ","korean":"기다리다"},
+{"id":"114","kanji":"お母さん","hiragana":"おかあさん","korean":"어머니"},
+{"id":"115","kanji":"パン","hiragana":"パン","korean":"빵"},
+{"id":"116","kanji":"学生","hiragana":"がくせい","korean":"학생"},
+{"id":"117","kanji":"豚","hiragana":"ぶた","korean":"돼지"},
+{"id":"118","kanji":"分かる","hiragana":"わかる","korean":"이해하다(알다)"},
+{"id":"119","kanji":"弱い","hiragana":"よわい","korean":"약하다"},
+{"id":"120","kanji":"出る","hiragana":"でる","korean":"나가다"},
+{"id":"121","kanji":"吸う","hiragana":"すう","korean":"들이마시다,피우다"},
+{"id":"122","kanji":"飛行機","hiragana":"ひこうき","korean":"비행기"},
+{"id":"123","kanji":"コップ","hiragana":"コップ","korean":"컵"},
+{"id":"124","kanji":"書く","hiragana":"かく","korean":"쓰다"},
+{"id":"125","kanji":"南","hiragana":"みなみ","korean":"남"},
+{"id":"126","kanji":"ジャンパー","hiragana":"ジャンパー","korean":"잠바,점퍼"},
+{"id":"127","kanji":"白い","hiragana":"しろい","korean":"하얗다"},
+{"id":"128","kanji":"歩く","hiragana":"あるく","korean":"걷다"},
+{"id":"129","kanji":"聞く","hiragana":"きく","korean":"듣다"},
+{"id":"130","kanji":"弟","hiragana":"おとうと","korean":"남동생"},
+{"id":"131","kanji":"狭い","hiragana":"せまい","korean":"좁다"},
+{"id":"132","kanji":"着る","hiragana":"きる","korean":"입다"},
+{"id":"133","kanji":"若い","hiragana":"わかい","korean":"젊다"},
+{"id":"134","kanji":"父","hiragana":"ちち","korean":"아빠"},
+{"id":"135","kanji":"飲む","hiragana":"のむ","korean":"마시다"},
+{"id":"136","kanji":"春夏秋冬","hiragana":"はるなつあきふゆ","korean":"봄여름가을겨울"},
+{"id":"137","kanji":"冬","hiragana":"ふゆ","korean":"겨울"},
+{"id":"138","kanji":"古い","hiragana":"ふるい","korean":"오래되다"},
+{"id":"139","kanji":"犬","hiragana":"いぬ","korean":"개"},
+{"id":"140","kanji":"帽子","hiragana":"ぼうし","korean":"모자"},
+{"id":"141","kanji":"ゆっくり","hiragana":"ゆっくり","korean":"천천히"},
+{"id":"142","kanji":"飯","hiragana":"めし","korean":"밥"},
+{"id":"143","kanji":"テレビ","hiragana":"テレビ","korean":"TV,텔레비전"},
+{"id":"144","kanji":"授業","hiragana":"じゅぎょう","korean":"수업"},
+{"id":"145","kanji":"持つ","hiragana":"もつ","korean":"들다,갖다"},
+{"id":"146","kanji":"ちょっと","hiragana":"ちょっと","korean":"조금,잠깐"},
+{"id":"147","kanji":"駐車場","hiragana":"ちゅうしゃじょう","korean":"주차장"},
+{"id":"148","kanji":"使う","hiragana":"つかう","korean":"사용하다"},
+{"id":"149","kanji":"走る","hiragana":"はしる","korean":"달리다"},
+{"id":"150","kanji":"冷たい","hiragana":"つめたい","korean":"차갑다"},
+{"id":"151","kanji":"映画館","hiragana":"えいがかん","korean":"영화관"},
+{"id":"152","kanji":"いつも","hiragana":"いつも","korean":"항상"},
+{"id":"153","kanji":"急ぐ","hiragana":"いそぐ","korean":"서두르다"},
+{"id":"154","kanji":"作る","hiragana":"つくる","korean":"만들다"},
+{"id":"155","kanji":"女の子","hiragana":"おんなのこ","korean":"여자아이"},
+{"id":"156","kanji":"多分","hiragana":"たぶん","korean":"아마도"},
+{"id":"157","kanji":"重要な","hiragana":"じゅうような","korean":"중요한"},
+{"id":"158","kanji":"買う","hiragana":"かう","korean":"사다"},
+{"id":"159","kanji":"上","hiragana":"うえ","korean":"위(방향)"},
+{"id":"160","kanji":"開く","hiragana":"ひらく","korean":"열다"},
+{"id":"161","kanji":"ゆき","hiragana":"ゆき","korean":"눈(기상)"},
+{"id":"162","kanji":"どこ","hiragana":"どこ","korean":"어디"},
+{"id":"163","kanji":"いくら","hiragana":"いくら","korean":"얼마"},
+{"id":"164","kanji":"男の子","hiragana":"おとこのこ","korean":"남자아이"},
+{"id":"165","kanji":"注意","hiragana":"ちゅうい","korean":"주의"},
+{"id":"166","kanji":"教える","hiragana":"おしえる","korean":"가르치다"},
+{"id":"167","kanji":"閉める","hiragana":"しめる","korean":"닫다"},
+{"id":"168","kanji":"かわいい","hiragana":"かわいい","korean":"귀엽다"},
+{"id":"169","kanji":"終わる","hiragana":"おわる","korean":"끝나다"},
+{"id":"170","kanji":"忘れる","hiragana":"わすれる","korean":"잊다"},
+{"id":"171","kanji":"安い","hiragana":"やすい","korean":"싸다"},
+{"id":"172","kanji":"子供","hiragana":"こども","korean":"아이"},
+{"id":"173","kanji":"雪","hiragana":"ゆき","korean":"눈"},
+{"id":"174","kanji":"東","hiragana":"ひがし","korean":"동"},
+{"id":"175","kanji":"短い","hiragana":"みじかい","korean":"짧다"},
+{"id":"176","kanji":"車","hiragana":"くるま","korean":"자동차"},
+{"id":"177","kanji":"朝","hiragana":"あさ","korean":"아침"},
+{"id":"178","kanji":"散歩","hiragana":"さんぽ","korean":"산책"},
+{"id":"179","kanji":"果物","hiragana":"くだもの","korean":"과일"},
+{"id":"180","kanji":"木","hiragana":"き","korean":"나무"},
+{"id":"181","kanji":"遠い","hiragana":"とおい","korean":"멀다"},
+{"id":"182","kanji":"電車","hiragana":"でんしゃ","korean":"전차(전철)"},
+{"id":"183","kanji":"ナイフ","hiragana":"ナイフ","korean":"칼, 나이프"},
+{"id":"184","kanji":"忙しい","hiragana":"いそがしい","korean":"바쁘다"},
+{"id":"185","kanji":"結婚","hiragana":"けっこん","korean":"결혼"},
+{"id":"186","kanji":"近い","hiragana":"ちかい","korean":"가깝다"},
+{"id":"187","kanji":"靴下","hiragana":"くつした","korean":"양말"},
+{"id":"188","kanji":"椅子","hiragana":"いす","korean":"의자"},
+{"id":"189","kanji":"雨","hiragana":"あめ","korean":"비"},
+{"id":"190","kanji":"小学生","hiragana":"しょうがくせい","korean":"초등학생"},
+{"id":"191","kanji":"お金","hiragana":"おかね","korean":"돈"},
+{"id":"192","kanji":"痛い","hiragana":"いたい","korean":"아프다"},
+{"id":"193","kanji":"買い物","hiragana":"かいもの","korean":"장보기"},
+{"id":"194","kanji":"重い","hiragana":"おもい","korean":"무겁다"},
+{"id":"195","kanji":"公園","hiragana":"こうえん","korean":"공원"},
+{"id":"196","kanji":"花","hiragana":"はな","korean":"꽃"},
+{"id":"197","kanji":"少ない","hiragana":"すくない","korean":"적다"},
+{"id":"198","kanji":"青い","hiragana":"あおい","korean":"파랗다"},
+{"id":"199","kanji":"私","hiragana":"わたし","korean":"나,저"},
+{"id":"200","kanji":"食堂","hiragana":"しょくどう","korean":"식당"},
+{"id":"201","kanji":"辛い","hiragana":"からい","korean":"맵다"},
+{"id":"202","kanji":"美味しい","hiragana":"おいしい","korean":"맛있다"},
+{"id":"203","kanji":"駅","hiragana":"えき","korean":"역"},
+{"id":"204","kanji":"何時","hiragana":"なんじ","korean":"몇시"},
+{"id":"205","kanji":"長い","hiragana":"ながい","korean":"길다"},
+{"id":"206","kanji":"売る","hiragana":"うる","korean":"팔다"},
+{"id":"207","kanji":"困る","hiragana":"こまる","korean":"곤란하다"},
+{"id":"208","kanji":"時々","hiragana":"ときどき","korean":"가끔씩,때때로"},
+{"id":"209","kanji":"建物","hiragana":"たてもの","korean":"건물"},
+{"id":"210","kanji":"誕生日","hiragana":"たんじょうび","korean":"생일"},
+{"id":"211","kanji":"医者","hiragana":"いしゃ","korean":"의사"},
+{"id":"212","kanji":"ばか","hiragana":"ばか","korean":"바보"},
+{"id":"213","kanji":"先に","hiragana":"さきに","korean":"먼저"},
+{"id":"214","kanji":"難しい","hiragana":"むずかしい","korean":"어렵다"},
+{"id":"215","kanji":"ビール","hiragana":"ビール","korean":"맥주"},
+{"id":"216","kanji":"シャワー","hiragana":"シャワー","korean":"샤워"},
+{"id":"217","kanji":"鳥","hiragana":"とり","korean":"새"},
+{"id":"218","kanji":"嫌い","hiragana":"きらい","korean":"싫다"},
+{"id":"219","kanji":"窓","hiragana":"まど","korean":"창문"},
+{"id":"220","kanji":"強い","hiragana":"つよい","korean":"강하다"},
+{"id":"221","kanji":"頭","hiragana":"あたま","korean":"머리"},
+{"id":"222","kanji":"見せる","hiragana":"みせる","korean":"보여주다"},
+{"id":"223","kanji":"毎月","hiragana":"まいつき","korean":"매월"},
+{"id":"224","kanji":"妹","hiragana":"いもうと","korean":"여동생"},
+{"id":"225","kanji":"スプーン","hiragana":"スプーン","korean":"스푼, 숟가락"},
+{"id":"226","kanji":"鍵","hiragana":"かぎ","korean":"열쇠"},
+{"id":"227","kanji":"歌う","hiragana":"うたう","korean":"노래하다"},
+{"id":"228","kanji":"町","hiragana":"まち","korean":"마을"},
+{"id":"229","kanji":"見る","hiragana":"みる","korean":"보다"},
+{"id":"230","kanji":"呼ぶ","hiragana":"よぶ","korean":"부르다"},
+{"id":"231","kanji":"お父さん","hiragana":"おとうさん","korean":"아버지"},
+{"id":"232","kanji":"声","hiragana":"こえ","korean":"목소리"},
+{"id":"233","kanji":"毎年","hiragana":"まいとし","korean":"매년"},
+{"id":"234","kanji":"高校生","hiragana":"こうこうせい","korean":"고등학생"},
+{"id":"235","kanji":"カレンダー","hiragana":"カレンダー","korean":"달력"},
+{"id":"236","kanji":"牛乳","hiragana":"ぎゅうにゅう","korean":"우유"},
+{"id":"237","kanji":"後ろ","hiragana":"うしろ","korean":"뒤"},
+{"id":"238","kanji":"地下鉄","hiragana":"ちかてつ","korean":"지하철"},
+{"id":"239","kanji":"開ける","hiragana":"あける","korean":"열다"},
+{"id":"240","kanji":"体","hiragana":"からだ","korean":"몸"},
+{"id":"241","kanji":"出す","hiragana":"だす","korean":"내다(꺼내다)"},
+{"id":"242","kanji":"料理","hiragana":"りょうり","korean":"요리"},
+{"id":"243","kanji":"死ぬ","hiragana":"しぬ","korean":"죽다"},
+{"id":"244","kanji":"座る","hiragana":"すわる","korean":"앉다"},
+{"id":"245","kanji":"大学生","hiragana":"だいがくせい","korean":"대학생"},
+{"id":"246","kanji":"乗る","hiragana":"のる","korean":"타다"},
+{"id":"247","kanji":"兄弟","hiragana":"きょうだい","korean":"형제"},
+{"id":"248","kanji":"目","hiragana":"め","korean":"눈"},
+{"id":"249","kanji":"暗い","hiragana":"くらい","korean":"어둡다"},
+{"id":"250","kanji":"鉛筆","hiragana":"えんぴつ","korean":"연필"},
+{"id":"251","kanji":"誰","hiragana":"だれ","korean":"누구"},
+{"id":"252","kanji":"下げる","hiragana":"さげる","korean":"내리다"},
+{"id":"253","kanji":"空","hiragana":"そら","korean":"하늘"},
+{"id":"254","kanji":"漢字","hiragana":"かんじ","korean":"한자"},
+{"id":"255","kanji":"今日","hiragana":"きょう","korean":"오늘"},
+{"id":"256","kanji":"池","hiragana":"いけ","korean":"연못"},
+{"id":"257","kanji":"可愛い","hiragana":"かわいい","korean":"귀엽다"},
+{"id":"258","kanji":"ペン","hiragana":"ペン","korean":"펜"},
+{"id":"259","kanji":"卵","hiragana":"たまご","korean":"계란"},
+{"id":"260","kanji":"八百屋","hiragana":"やおや","korean":"야채가게"},
+{"id":"261","kanji":"コピー","hiragana":"コピー","korean":"복사,카피"},
+{"id":"262","kanji":"テーブル","hiragana":"テーブル","korean":"테이블"},
+{"id":"263","kanji":"消す","hiragana":"けす","korean":"끄다"},
+{"id":"264","kanji":"女","hiragana":"おんな","korean":"여자"},
+{"id":"265","kanji":"意味","hiragana":"いみ","korean":"의미"},
+{"id":"266","kanji":"猫","hiragana":"ねこ","korean":"고양이"},
+{"id":"267","kanji":"来月","hiragana":"らいげつ","korean":"다음달"},
+{"id":"268","kanji":"耳","hiragana":"みみ","korean":"귀"},
+{"id":"269","kanji":"借りる","hiragana":"かりる","korean":"빌리다"},
+{"id":"270","kanji":"毎日","hiragana":"まいにち","korean":"매일"},
+{"id":"271","kanji":"今","hiragana":"いま","korean":"지금"},
+{"id":"272","kanji":"男","hiragana":"おとこ","korean":"남자"},
+{"id":"273","kanji":"人","hiragana":"ひと","korean":"사람"},
+{"id":"274","kanji":"中学生","hiragana":"ちゅうがくせい","korean":"중학생"},
+{"id":"275","kanji":"下","hiragana":"した","korean":"아래(방향)"},
+{"id":"276","kanji":"姉","hiragana":"あね","korean":"누나"},
+{"id":"277","kanji":"先月","hiragana":"せんげつ","korean":"지난달"},
+{"id":"278","kanji":"中","hiragana":"なか","korean":"안,가운데"},
+{"id":"279","kanji":"名前","hiragana":"なまえ","korean":"이름"},
+{"id":"280","kanji":"上げる","hiragana":"あげる","korean":"올리다"},
+{"id":"281","kanji":"円","hiragana":"えん","korean":"엔(엔화)"},
+{"id":"282","kanji":"アパート","hiragana":"アパート","korean":"아파트"},
+{"id":"283","kanji":"上がる","hiragana":"あがる","korean":"오르다"},
+{"id":"284","kanji":"タクシー","hiragana":"タクシー","korean":"택시"},
+{"id":"285","kanji":"会社","hiragana":"かいしゃ","korean":"회사"},
+{"id":"286","kanji":"古い","hiragana":"ふるい","korean":"오래되다"},
+{"id":"287","kanji":"起きる","hiragana":"おきる","korean":"일어나다"},
+{"id":"288","kanji":"入れる","hiragana":"いれる","korean":"넣다"},
+{"id":"289","kanji":"大学","hiragana":"だいがく","korean":"대학"},
+{"id":"290","kanji":"汚い","hiragana":"きたない","korean":"더럽다"},
+{"id":"291","kanji":"薬","hiragana":"くすり","korean":"약"},
+{"id":"292","kanji":"トイレ","hiragana":"トイレ","korean":"화장실"},
+{"id":"293","kanji":"百","hiragana":"ひゃく","korean":"백(100)"},
+{"id":"294","kanji":"図書館","hiragana":"としょかん","korean":"도서관"},
+{"id":"295","kanji":"色","hiragana":"いろ","korean":"색"},
+{"id":"296","kanji":"牛","hiragana":"うし","korean":"소"},
+{"id":"297","kanji":"店","hiragana":"みせ","korean":"가게"},
+{"id":"298","kanji":"今晩","hiragana":"こんばん","korean":"오늘밤"},
+{"id":"299","kanji":"作文","hiragana":"さくぶん","korean":"작문"},
+{"id":"300","kanji":"ホテル","hiragana":"ホテル","korean":"호텔"}
+];
+
+let queue = [], cur = 0, correct = 0, wrong = 0, answered = false;
+let wrongIds = new Set();
+let range = 'all';
+
+function toggleKanji() {
+  const hide = document.getElementById('hide-kanji').checked;
+  document.getElementById('q-kanji').classList.toggle('hidden', hide);
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function setRange(r) {
+  range = r;
+  ['all','50','wrong'].forEach(x => {
+    document.getElementById('tab-' + x).classList.toggle('active', x === r);
+  });
+  restart();
+}
+
+function buildQueue() {
+  if (range === 'wrong') {
+    const wl = ALL.filter(d => wrongIds.has(d.id));
+    return wl.length ? shuffle(wl) : shuffle(ALL);
+  }
+  if (range === '50') return shuffle(ALL).slice(0, 50);
+  return shuffle(ALL);
+}
+
+function getChoices(correctItem) {
+  const pool = ALL.filter(d => d.id !== correctItem.id);
+  return shuffle([correctItem, ...shuffle(pool).slice(0, 3)]);
+}
+
+function animateCard() {
+  const card = document.querySelector('.q-card');
+  const choices = document.getElementById('choices');
+  card.style.animation = 'none';
+  choices.style.animation = 'none';
+  requestAnimationFrame(() => {
+    card.style.animation = '';
+    choices.style.animation = '';
+  });
+}
+
+function loadQ() {
+  if (cur >= queue.length) { showResult(); return; }
+  answered = false;
+  const item = queue[cur];
+
+  document.getElementById('q-num').textContent = `Q${cur + 1}`;
+  document.getElementById('q-kana').textContent = item.hiragana;
+  document.getElementById('q-kanji').textContent = item.kanji !== item.hiragana ? item.kanji : '';
+  const hide = document.getElementById('hide-kanji').checked;
+  document.getElementById('q-kanji').classList.toggle('hidden', hide);
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('next-btn').disabled = true;
+
+  const choices = getChoices(item);
+  document.getElementById('choices').innerHTML = choices.map(c =>
+    `<button class="choice" onclick="pick(this,'${c.id}','${item.id}')">${c.korean}</button>`
+  ).join('');
+
+  const pct = Math.round((cur / queue.length) * 100);
+  document.getElementById('prog-text').textContent = `${cur + 1} / ${queue.length}`;
+  document.getElementById('prog-fill').style.width = pct + '%';
+
+  animateCard();
+  updateStats();
+}
+
+function pick(btn, chosenId, correctId) {
+  if (answered) return;
+  answered = true;
+  const btns = document.querySelectorAll('.choice');
+  btns.forEach(b => b.disabled = true);
+
+  const item = queue[cur];
+  if (chosenId === correctId) {
+    btn.classList.add('correct');
+    correct++;
+    const fb = document.getElementById('feedback');
+    fb.innerHTML = '<span class="dot"></span>정답!';
+    fb.className = 'feedback ok';
+    wrongIds.delete(correctId);
+  } else {
+    btn.classList.add('wrong');
+    wrong++;
+    wrongIds.add(correctId);
+    btns.forEach(b => { if (b.textContent === item.korean) b.classList.add('correct'); });
+    const fb = document.getElementById('feedback');
+    fb.innerHTML = `<span class="dot"></span>오답 — 정답: ${item.korean}`;
+    fb.className = 'feedback ng';
+    updateWrongNote();
+  }
+
+  document.getElementById('next-btn').disabled = false;
+  updateStats();
+}
+
+function nextQ() {
+  cur++;
+  loadQ();
+}
+
+function updateStats() {
+  const total = correct + wrong;
+  document.getElementById('s-total').textContent = total;
+  document.getElementById('s-correct').textContent = correct;
+  document.getElementById('s-wrong').textContent = wrong;
+  document.getElementById('s-rate').textContent = total ? Math.round(correct / total * 100) + '%' : '—';
+}
+
+function updateWrongNote() {
+  const note = document.getElementById('wrong-note');
+  const list = document.getElementById('wrong-list');
+  const items = ALL.filter(d => wrongIds.has(d.id));
+  if (items.length === 0) { note.classList.remove('show'); return; }
+  note.classList.add('show');
+  list.innerHTML = items.map(d =>
+    `<span class="wrong-chip">${d.hiragana} · ${d.korean}</span>`
+  ).join('');
+}
+
+function showResult() {
+  document.getElementById('quiz-area').style.display = 'none';
+  document.getElementById('result-card').classList.add('show');
+  const total = correct + wrong;
+  const rate = total ? Math.round(correct / total * 100) : 0;
+  document.getElementById('r-score').textContent = rate + '%';
+  document.getElementById('r-label').textContent =
+    rate >= 90 ? '완벽해요!' : rate >= 70 ? '잘 했어요!' : rate >= 50 ? '조금 더 연습해요!' : '다시 도전!';
+  document.getElementById('r-sub').textContent = `${total}문제 중 ${correct}개 정답, ${wrong}개 오답`;
+}
+
+function restart() {
+  correct = 0; wrong = 0; cur = 0; answered = false;
+  queue = buildQueue();
+  document.getElementById('quiz-area').style.display = 'block';
+  document.getElementById('result-card').classList.remove('show');
+  document.getElementById('wrong-note').classList.remove('show');
+  document.getElementById('wrong-list').innerHTML = '';
+  document.getElementById('prog-fill').style.width = '0%';
+  updateStats();
+  loadQ();
+}
+
+restart();
+</script>
+</body>
+</html>
