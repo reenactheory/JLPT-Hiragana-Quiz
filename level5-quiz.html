@@ -527,11 +527,12 @@
   <!-- Form selector -->
   <div class="form-selector">
     <span class="form-selector-label">형태</span>
-    <label class="form-chip active" onclick="toggleForm(this)"><input type="checkbox" value="base" checked>기본형</label>
-    <label class="form-chip" onclick="toggleForm(this)"><input type="checkbox" value="te">て형</label>
-    <label class="form-chip" onclick="toggleForm(this)"><input type="checkbox" value="ta">た형</label>
-    <label class="form-chip" onclick="toggleForm(this)"><input type="checkbox" value="nai">ない형</label>
-    <label class="form-chip" onclick="toggleForm(this)"><input type="checkbox" value="masu">ます형</label>
+    <label class="form-chip" id="chip-all" onclick="selectAllForms(event, this)">전체</label>
+    <label class="form-chip active" onclick="toggleForm(event, this)"><input type="checkbox" value="base" checked>기본형</label>
+    <label class="form-chip" onclick="toggleForm(event, this)"><input type="checkbox" value="te">て형</label>
+    <label class="form-chip" onclick="toggleForm(event, this)"><input type="checkbox" value="ta">た형</label>
+    <label class="form-chip" onclick="toggleForm(event, this)"><input type="checkbox" value="nai">ない형</label>
+    <label class="form-chip" onclick="toggleForm(event, this)"><input type="checkbox" value="masu">ます형</label>
   </div>
 
   <!-- Options -->
@@ -981,12 +982,43 @@ function getSelectedForms() {
   return [...document.querySelectorAll('.form-chip input:checked')].map(i => i.value);
 }
 
-function toggleForm(chip) {
+function syncAllChip() {
+  const inputs = document.querySelectorAll('.form-chip input');
+  const allChecked = [...inputs].every(i => i.checked);
+  document.getElementById('chip-all').classList.toggle('active', allChecked);
+}
+
+function toggleForm(event, chip) {
+  event.preventDefault();
   chip.classList.toggle('active');
   chip.querySelector('input').checked = chip.classList.contains('active');
-  if (document.querySelectorAll('.form-chip.active').length === 0) {
+  // 하나도 선택 안 된 경우 방지
+  if (document.querySelectorAll('.form-chip input:checked').length === 0) {
     chip.classList.add('active');
     chip.querySelector('input').checked = true;
+  }
+  syncAllChip();
+  restart();
+}
+
+function selectAllForms(event, chip) {
+  event.preventDefault();
+  const inputs = document.querySelectorAll('.form-chip input');
+  const allChecked = [...inputs].every(i => i.checked);
+  if (allChecked) {
+    // 전체 해제 → 기본형만 남기기
+    inputs.forEach(i => {
+      i.checked = i.value === 'base';
+      i.closest('.form-chip').classList.toggle('active', i.value === 'base');
+    });
+    chip.classList.remove('active');
+  } else {
+    // 전체 선택
+    inputs.forEach(i => {
+      i.checked = true;
+      i.closest('.form-chip').classList.add('active');
+    });
+    chip.classList.add('active');
   }
   restart();
 }
