@@ -433,6 +433,67 @@
   .feedback { animation-delay: 0.1s; }
   .bottom { animation-delay: 0.12s; }
 
+  /* ── Form selector ── */
+  .form-selector {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+  }
+  .form-selector-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-hint);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-right: 4px;
+    flex-shrink: 0;
+  }
+  .form-chip {
+    display: flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-family: 'Noto Sans JP', 'Noto Sans KR', sans-serif;
+    font-weight: 500;
+    color: var(--text-muted);
+    background: var(--bg);
+    cursor: pointer;
+    transition: all 0.12s;
+    user-select: none;
+  }
+  .form-chip input { display: none; }
+  .form-chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .form-chip:hover:not(.active) {
+    border-color: var(--text-muted);
+    color: var(--text);
+  }
+
+  /* ── Form badge (문제카드 안) ── */
+  .q-form-badge {
+    display: inline-block;
+    background: var(--accent-light);
+    color: var(--accent-text);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 99px;
+    letter-spacing: 0.04em;
+    margin-bottom: 10px;
+  }
+  .q-form-badge.hidden { display: none; }
+
   /* ── Responsive ── */
   @media (max-width: 400px) {
     .q-kana { font-size: 40px; }
@@ -463,6 +524,16 @@
     <button class="tab" id="tab-wrong" onclick="setRange('wrong')">오답만 복습</button>
   </div>
 
+  <!-- Form selector -->
+  <div class="form-selector">
+    <span class="form-selector-label">형태</span>
+    <label class="form-chip active" onclick="toggleForm(this)"><input type="checkbox" value="base" checked>기본형</label>
+    <label class="form-chip" onclick="toggleForm(this)"><input type="checkbox" value="te">て형</label>
+    <label class="form-chip" onclick="toggleForm(this)"><input type="checkbox" value="ta">た형</label>
+    <label class="form-chip" onclick="toggleForm(this)"><input type="checkbox" value="nai">ない형</label>
+    <label class="form-chip" onclick="toggleForm(this)"><input type="checkbox" value="masu">ます형</label>
+  </div>
+
   <!-- Options -->
   <div class="options-row">
     <span class="toggle-label">한자 힌트 숨기기</span>
@@ -476,6 +547,7 @@
   <div id="quiz-area">
     <div class="q-card">
       <div class="q-num" id="q-num">— / —</div>
+      <div class="q-form-badge hidden" id="q-form-badge"></div>
       <div class="q-kana" id="q-kana">読み込み中...</div>
       <div class="q-kanji" id="q-kanji"></div>
     </div>
@@ -815,6 +887,110 @@ const ALL = [
 {"id":"300","kanji":"ホテル","hiragana":"ホテル","korean":"호텔"}
 ];
 
+// ── 단어 품사 / 그룹 메타데이터 ──
+const WORD_META = {
+  // 1그룹 동사 (五段)
+  '25':{type:'verb',group:1},'35':{type:'verb',group:1},'37':{type:'verb',group:1},
+  '38':{type:'verb',group:1},'50':{type:'verb',group:1},'51':{type:'verb',group:1},
+  '60':{type:'verb',group:1},'96':{type:'verb',group:1},'103':{type:'verb',group:1},
+  '106':{type:'verb',group:1},'107':{type:'verb',group:1},'109':{type:'verb',group:1},
+  '113':{type:'verb',group:1},'118':{type:'verb',group:1},'121':{type:'verb',group:1},
+  '124':{type:'verb',group:1},'128':{type:'verb',group:1},'129':{type:'verb',group:1},
+  '135':{type:'verb',group:1},'145':{type:'verb',group:1},'148':{type:'verb',group:1},
+  '149':{type:'verb',group:1},'153':{type:'verb',group:1},'154':{type:'verb',group:1},
+  '158':{type:'verb',group:1},'160':{type:'verb',group:1},'169':{type:'verb',group:1},
+  '206':{type:'verb',group:1},'207':{type:'verb',group:1},'227':{type:'verb',group:1},
+  '230':{type:'verb',group:1},'241':{type:'verb',group:1},'243':{type:'verb',group:1},
+  '244':{type:'verb',group:1},'246':{type:'verb',group:1},'263':{type:'verb',group:1},
+  '283':{type:'verb',group:1},
+  // 2그룹 동사 (一段)
+  '22':{type:'verb',group:2},'44':{type:'verb',group:2},'46':{type:'verb',group:2},
+  '83':{type:'verb',group:2},'91':{type:'verb',group:2},'120':{type:'verb',group:2},
+  '132':{type:'verb',group:2},'166':{type:'verb',group:2},'167':{type:'verb',group:2},
+  '170':{type:'verb',group:2},'222':{type:'verb',group:2},'229':{type:'verb',group:2},
+  '239':{type:'verb',group:2},'252':{type:'verb',group:2},'269':{type:'verb',group:2},
+  '280':{type:'verb',group:2},'287':{type:'verb',group:2},'288':{type:'verb',group:2},
+  // 3그룹 동사 (불규칙)
+  '55':{type:'verb',group:3},
+  // い형용사
+  '6':{type:'i-adj'},'16':{type:'i-adj'},'36':{type:'i-adj'},'45':{type:'i-adj'},
+  '52':{type:'i-adj'},'53':{type:'i-adj'},'73':{type:'i-adj'},'75':{type:'i-adj'},
+  '78':{type:'i-adj'},'80':{type:'i-adj'},'88':{type:'i-adj'},'89':{type:'i-adj'},
+  '92':{type:'i-adj'},'98':{type:'i-adj'},'99':{type:'i-adj'},'119':{type:'i-adj'},
+  '127':{type:'i-adj'},'131':{type:'i-adj'},'133':{type:'i-adj'},'138':{type:'i-adj'},
+  '150':{type:'i-adj'},'168':{type:'i-adj'},'171':{type:'i-adj'},'175':{type:'i-adj'},
+  '181':{type:'i-adj'},'184':{type:'i-adj'},'186':{type:'i-adj'},'192':{type:'i-adj'},
+  '194':{type:'i-adj'},'197':{type:'i-adj'},'198':{type:'i-adj'},'201':{type:'i-adj'},
+  '202':{type:'i-adj'},'205':{type:'i-adj'},'214':{type:'i-adj'},'220':{type:'i-adj'},
+  '249':{type:'i-adj'},'257':{type:'i-adj'},
+  // な형용사
+  '69':{type:'na-adj'},'105':{type:'na-adj'},'157':{type:'na-adj'},
+};
+
+function conjugate(item, form) {
+  if (form === 'base') return item.hiragana;
+  const meta = WORD_META[item.id];
+  if (!meta || meta.type === 'noun') return null;
+  const h = item.hiragana;
+
+  if (meta.type === 'i-adj') {
+    const stem = h.slice(0, -1);
+    if (form === 'te')   return stem + 'くて';
+    if (form === 'ta')   return stem + 'かった';
+    if (form === 'nai')  return stem + 'くない';
+    return null;
+  }
+
+  if (meta.type === 'na-adj') {
+    const stem = h.endsWith('な') ? h.slice(0, -1) : h;
+    if (form === 'te')   return stem + 'で';
+    if (form === 'ta')   return stem + 'だった';
+    if (form === 'nai')  return stem + 'じゃない';
+    return null;
+  }
+
+  if (meta.type === 'verb') {
+    if (meta.group === 3) {
+      const map = { te:'きて', ta:'きた', nai:'こない', masu:'きます' };
+      return map[form] || null;
+    }
+    if (meta.group === 2) {
+      const stem = h.slice(0, -1);
+      if (form === 'te')   return stem + 'て';
+      if (form === 'ta')   return stem + 'た';
+      if (form === 'nai')  return stem + 'ない';
+      if (form === 'masu') return stem + 'ます';
+    }
+    if (meta.group === 1) {
+      const last = h[h.length - 1];
+      const stem = h.slice(0, -1);
+      const te  = {う:'って',く:'いて',ぐ:'いで',す:'して',つ:'って',ぬ:'んで',ぶ:'んで',む:'んで',る:'って'};
+      const ta  = {う:'った',く:'いた',ぐ:'いだ',す:'した',つ:'った',ぬ:'んだ',ぶ:'んだ',む:'んだ',る:'った'};
+      const nai = {う:'わ',く:'か',ぐ:'が',す:'さ',つ:'た',ぬ:'な',ぶ:'ば',む:'ま',る:'ら'};
+      const mas = {う:'い',く:'き',ぐ:'ぎ',す:'し',つ:'ち',ぬ:'に',ぶ:'び',む:'み',る:'り'};
+      if (form === 'te')   return stem + (te[last]  || '');
+      if (form === 'ta')   return stem + (ta[last]  || '');
+      if (form === 'nai')  return stem + (nai[last] || '') + 'ない';
+      if (form === 'masu') return stem + (mas[last] || '') + 'ます';
+    }
+  }
+  return null;
+}
+
+function getSelectedForms() {
+  return [...document.querySelectorAll('.form-chip input:checked')].map(i => i.value);
+}
+
+function toggleForm(chip) {
+  chip.classList.toggle('active');
+  chip.querySelector('input').checked = chip.classList.contains('active');
+  if (document.querySelectorAll('.form-chip.active').length === 0) {
+    chip.classList.add('active');
+    chip.querySelector('input').checked = true;
+  }
+  restart();
+}
+
 let queue = [], cur = 0, correct = 0, wrong = 0, answered = false;
 let wrongIds = new Set();
 let range = 'all';
@@ -842,12 +1018,39 @@ function setRange(r) {
 }
 
 function buildQueue() {
+  const forms = getSelectedForms();
+  const hasBase = forms.includes('base');
+  const conjForms = forms.filter(f => f !== 'base');
+
+  let pool;
   if (range === 'wrong') {
     const wl = ALL.filter(d => wrongIds.has(d.id));
-    return wl.length ? shuffle(wl) : shuffle(ALL);
+    pool = shuffle(wl.length ? wl : ALL);
+  } else if (range === '50') {
+    pool = shuffle(ALL).slice(0, 50);
+  } else {
+    pool = shuffle(ALL);
   }
-  if (range === '50') return shuffle(ALL).slice(0, 50);
-  return shuffle(ALL);
+
+  const items = [];
+  for (const word of pool) {
+    const meta = WORD_META[word.id] || {type:'noun'};
+    const isConj = meta.type !== 'noun';
+    const applicable = [];
+    if (hasBase) applicable.push('base');
+    if (isConj) {
+      for (const f of conjForms) {
+        if ((meta.type === 'i-adj' || meta.type === 'na-adj') && f === 'masu') continue;
+        applicable.push(f);
+      }
+    }
+    if (!applicable.length) continue;
+    const form = applicable[Math.floor(Math.random() * applicable.length)];
+    const conjugated = conjugate(word, form);
+    if (conjugated === null) continue;
+    items.push({...word, form, conjugated});
+  }
+  return items;
 }
 
 function getChoices(correctItem) {
@@ -871,8 +1074,17 @@ function loadQ() {
   answered = false;
   const item = queue[cur];
 
+  const formLabels = { base:'기본형', te:'て형', ta:'た형', nai:'ない형', masu:'ます형' };
+  const badge = document.getElementById('q-form-badge');
+  if (item.form === 'base') {
+    badge.classList.add('hidden');
+  } else {
+    badge.textContent = formLabels[item.form] || '';
+    badge.classList.remove('hidden');
+  }
+
   document.getElementById('q-num').textContent = `Q${cur + 1}`;
-  document.getElementById('q-kana').textContent = item.hiragana;
+  document.getElementById('q-kana').textContent = item.conjugated;
   document.getElementById('q-kanji').textContent = item.kanji !== item.hiragana ? item.kanji : '';
   const hide = document.getElementById('hide-kanji').checked;
   document.getElementById('q-kanji').classList.toggle('hidden', hide);
